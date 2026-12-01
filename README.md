@@ -2,7 +2,7 @@
 
 # JS-Games
 
-This repository holds the source code of a collection of simple JavaScript games that are available at [my website](https://pablodavila.eu/games).
+This repository holds the source code of a collection of simple JavaScript games that are available at [my website](https://games.pablodavila.net).
 
 
 ### Tetris
