@@ -228,6 +228,9 @@ function main() {
 				draw();
 				drawPreview();
 			}
+			else {
+				showGameOver();
+			}
 		}
 	}
 
@@ -241,6 +244,15 @@ function main() {
 				musicOff();
 			}
 		}
+	}
+
+	// Game over message
+	function showGameOver() {
+		$("#final-score").text(score);
+		$("#game-over").addClass("visible");
+	}
+	function hideGameOver() {
+		$("#game-over").removeClass("visible");
 	}
 
 	// Add score
@@ -309,6 +321,7 @@ function main() {
 			playing = true;
 			startBtn.attr("src", "../common/icons/pause_blue.png");
 			gameIsOver = false;
+			hideGameOver();
 
 			if (music.paused && !musicPaused) {
 				musicOn();
