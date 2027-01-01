@@ -107,8 +107,29 @@ function main() {
 	let currentRotation = 0;
 	let current = theTetrominoes[random][currentRotation];
 
+	// Rows that the shape can fall until it freezes
+	function getFallDistance() {
+		const isFree = position => !$(squares[position]).hasClass("block-frozen")
+			&& !$(squares[position]).hasClass("block-bottom");
+		let distance = 0;
+		while (current.every(index => isFree(currentPosition + index + (distance + 1) * width))) {
+			distance++;
+		}
+		return distance;
+	}
+
+	// Show where the shape will land
+	function drawFallingPreview() {
+		$(squares).removeClass("block-falling-preview");
+		const landingPosition = currentPosition + getFallDistance() * width;
+		current.forEach(
+			index => $(squares[landingPosition + index]).addClass("block-falling-preview")
+		);
+	}
+
 	// Draw the shape
 	function draw() {
+		drawFallingPreview();
 		current.forEach(
 			index => $(squares[currentPosition + index]).addClass("block-shape")
 		);
@@ -133,18 +154,8 @@ function main() {
 	// Move shape to the bottom
 	function moveFullDown() {
 		if (!playing) return;
-		undraw();
-		let mini = height;
-		for (let index of current) {
-			let counter = 0;
-			let nextSquare = $(squares[currentPosition + index + (counter + 1) * width]);
-			while (!nextSquare.hasClass("block-frozen") && !nextSquare.hasClass("block-bottom")) {
-				counter++;
-				nextSquare = $(squares[currentPosition + index + (counter + 1) * width]);
-			}
-			if (counter < mini) mini = counter;
-		}
-		for (let i = 0; i < mini; i++) {
+		const distance = getFallDistance();
+		for (let i = 0; i < distance; i++) {
 			moveDown();
 		}
 	}
@@ -267,7 +278,7 @@ function main() {
 				linesDisplay.text(lines);
 				levelDisplay.text(level);
 				row.forEach(index => {
-					$(squares[index]).removeClass("block-frozen").removeClass("block-shape");
+					$(squares[index]).removeClass("block-frozen").removeClass("block-shape").removeClass("block-falling-preview");
 				});
 				const squaresRemoved = squares.splice(i, width);
 				squares = squaresRemoved.concat(squares);

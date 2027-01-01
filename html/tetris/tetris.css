@@ -164,6 +164,7 @@ h1 {
     aspect-ratio: 1;
 }
 
+.block-falling-preview,
 .block-shape,
 .block-bottom,
 .block-frozen {
@@ -179,6 +180,11 @@ h1 {
 .preview-grid .block-bottom,
 .preview-grid .block-frozen {
     height: calc(25% - 2px) !important;
+}
+
+/* Defined first, so that the other blocks are shown on top of it */
+.block-falling-preview {
+    border-color: var(--color-block-shape) !important;
 }
 
 .block-shape {
@@ -235,6 +241,7 @@ h1 {
         flex-wrap: wrap;
     }
 
+    .block-falling-preview,
     .block-shape,
     .block-bottom,
     .block-frozen {
