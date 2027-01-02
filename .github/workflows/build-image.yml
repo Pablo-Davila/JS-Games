@@ -22,7 +22,7 @@ concurrency:
 jobs:
   build:
     # Manual runs can pick any branch. Only these two are published.
-    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev'
+    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/personal'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
