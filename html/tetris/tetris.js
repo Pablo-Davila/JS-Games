@@ -127,13 +127,19 @@ function main() {
 		);
 	}
 
+	// Lock delay settings (allow last-second moves after touching the bottom)
+	const lockDelayMs = 500;
+	const maxLockResets = 15;
+	let freezeTimer = null;
+	let lockResets = 0;
+
 	// Draw the shape
-	function draw() {
+	function draw(resetLockTimer = false) {
 		drawFallingPreview();
 		current.forEach(
 			index => $(squares[currentPosition + index]).addClass("block-shape")
 		);
-		checkFreeze();
+		checkFreeze(resetLockTimer);
 	}
 
 	// Undraw the shape
@@ -146,8 +152,12 @@ function main() {
 	// Move shape down
 	function moveDown() {
 		if (!playing) return;
+		if (isTouchingBottom()) {
+			checkFreeze();
+			return;
+		}
 		undraw();
-		currentPosition = currentPosition += width;
+		currentPosition += width;
 		draw();
 	}
 
@@ -155,9 +165,12 @@ function main() {
 	function moveFullDown() {
 		if (!playing) return;
 		const distance = getFallDistance();
-		for (let i = 0; i < distance; i++) {
-			moveDown();
+		if (distance > 0) {
+			undraw();
+			currentPosition += distance * width;
+			draw();
 		}
+		freeze();
 	}
 
 	// Move shape right
@@ -171,7 +184,7 @@ function main() {
 		if (!bad) {
 			undraw();
 			currentPosition += 1;
-			draw();
+			draw(true);
 		}
 	}
 
@@ -186,7 +199,7 @@ function main() {
 		if (!bad) {
 			undraw();
 			currentPosition -= 1;
-			draw();
+			draw(true);
 		}
 	}
 
@@ -196,11 +209,17 @@ function main() {
 		const newRotation = (currentRotation + 1) % current.length;
 		const newState = theTetrominoes[random][newRotation];
 		const columnPositions = newState.map(index => (index + currentPosition) % width);
-		if (!columnPositions.includes(0) || !columnPositions.includes(width - 1)) {
+		const collides = newState.some(index => {
+			const pos = currentPosition + index;
+			return pos >= squares.length
+				|| $(squares[pos]).hasClass("block-frozen")
+				|| $(squares[pos]).hasClass("block-bottom");
+		});
+		if ((!columnPositions.includes(0) || !columnPositions.includes(width - 1)) && !collides) {
 			undraw();
 			currentRotation = newRotation;
 			current = newState;
-			draw();
+			draw(true);
 		}
 	}
 
@@ -219,30 +238,65 @@ function main() {
 
 	drawPreview();
 
-	// Freeze the shape if necessary
-	function checkFreeze() {
-		if (current.some(
+	// Check whether the current shape is resting on a frozen block or the bottom
+	function isTouchingBottom() {
+		return current.some(
 			index => $(squares[currentPosition + index + width]).hasClass("block-frozen")
 				|| $(squares[currentPosition + index + width]).hasClass("block-bottom")
-		)) {
-			current.forEach(index => {
-				$(squares[currentPosition + index]).removeClass("block-shape");
-				$(squares[currentPosition + index]).addClass("block-frozen");
-			});
-			gameOver();
-			addScore();
-			if (!gameIsOver) {
-				random = nextRandom;
-				nextRandom = getRandom();
-				current = theTetrominoes[random][currentRotation];
-				currentPosition = 4;
-				draw();
-				drawPreview();
+		);
+	}
+
+	function cancelFreeze() {
+		if (freezeTimer !== null) {
+			clearTimeout(freezeTimer);
+			freezeTimer = null;
+		}
+	}
+
+	function freeze() {
+		cancelFreeze();
+		lockResets = 0;
+		current.forEach(index => {
+			$(squares[currentPosition + index]).removeClass("block-shape");
+			$(squares[currentPosition + index]).addClass("block-frozen");
+		});
+		gameOver();
+		addScore();
+		if (!gameIsOver) {
+			random = nextRandom;
+			nextRandom = getRandom();
+			current = theTetrominoes[random][currentRotation];
+			currentPosition = 4;
+			draw();
+			drawPreview();
+		}
+		else {
+			showGameOver();
+		}
+	}
+
+	// Freeze the shape after a short lock delay if it is touching the bottom
+	function checkFreeze(resetTimer = false) {
+		if (!isTouchingBottom()) {
+			cancelFreeze();
+			return;
+		}
+		if (!playing) return;
+		if (freezeTimer !== null) {
+			if (resetTimer && lockResets < maxLockResets) {
+				cancelFreeze();
+				lockResets += 1;
 			}
 			else {
-				showGameOver();
+				return;
 			}
 		}
+		freezeTimer = setTimeout(() => {
+			freezeTimer = null;
+			if (playing && isTouchingBottom()) {
+				freeze();
+			}
+		}, lockDelayMs);
 	}
 
 	// Game over
@@ -322,6 +376,7 @@ function main() {
 
 		if (playing) {
 			playing = false;
+			cancelFreeze();
 			startBtn.attr("src", "../common/icons/play_blue.png");
 			musicOff();
 
@@ -333,6 +388,7 @@ function main() {
 			startBtn.attr("src", "../common/icons/pause_blue.png");
 			gameIsOver = false;
 			hideGameOver();
+			checkFreeze();
 
 			if (music.paused && !musicPaused) {
 				musicOn();
